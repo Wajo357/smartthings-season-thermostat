@@ -197,6 +197,7 @@ local function create_child(driver, index)
 end
 
 local function device_init(_, device)
+  sync_profile(device)
   log.info("Initializing Season Virtual Thermostat: " .. tostring(device.label))
   device:try_update_metadata({ profile = "season-thermostat-v27" })
   device:emit_event(capabilities.thermostatMode.supportedThermostatModes({ "off", "heat", "cool", "auto" }))
