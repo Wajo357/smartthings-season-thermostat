@@ -1,0 +1,5 @@
+name: 'Season Virtual Thermostat'
+packageKey: 'season-virtual-thermostat'
+permissions:
+  lan: {}
+  discovery: {}
