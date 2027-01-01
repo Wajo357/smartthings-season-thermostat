@@ -10,6 +10,7 @@ When everyone leaves the house and you turn a normal virtual thermostat **Off**,
 * **Remembers your season & mode while `Off`:** Turning it `Off` stops heating/cooling while saving your previous mode (`Auto`, `Heat`, or `Cool`) and **Current Season** (`Heating` or `Cooling`).
 * **Smart single button (`Resume / Sync Mode`):** When `Off`, it restores your exact previous mode (`Auto`, `Heat`, or `Cool`) and season. When already active, it re-broadcasts all current states so routines or cloud devices can re-sync.
 * **Simple Routine trigger (`House Status`):** Combines `Heat` / `Cool` and `Auto + Current Season` into a single status (`Heating`, `Cooling`, or `Off`) so your AC and heater routines only ever need **one condition**.
+* **Clean, Uncluttered Device Screen:** Shows only your whole-house controls by default, with a Settings toggle (**Show Direct Heater / AC Setpoints**) if you also want Heating/Cooling Setpoints and Operating State visible.
 * **Room Tile Summary:** Shows both the current room temperature and **House Status** right on the SmartThings Room tile (e.g., `71°F • Heating`).
 
 ---
@@ -30,7 +31,7 @@ When everyone leaves the house and you turn a normal virtual thermostat **Off**,
 | **House Status** (`Heating`, `Cooling`, `Off`) | **The main status for your Routines.** Automatically shows `Heating` (if Mode is `Heat` or `Auto + Heating`), `Cooling` (if Mode is `Cool` or `Auto + Cooling`), or `Off`. | Use **`If House Status is Cooling`** (or `Heating` / `Off`) in your AC and heater routines. |
 | **Current Season** (`Heating`, `Cooling`, `None`) | Behind-the-scenes memory of what season it is, even while Thermostat Mode is `Off`. | Set automatically when you pick `Heat` or `Cool`, or by `Auto` mode thresholds. |
 | **Resume / Sync Mode** (Button) | Restores your previous mode (`Auto`, `Heat`, or `Cool`) when `Off`, or re-broadcasts current states when already active. | Run **`Resume / Sync Mode`** in your **Home Arrival** routine (or tap manually to re-sync). |
-| **Thermostat Operating State** (`Idle`, `Heating`, `Cooling`) | Cycles on/off around your Heating/Cooling Setpoints + Deadband. | Optional—only needed if controlling a smart-plug heater/AC that lacks its own thermostat. |
+| **Direct Heater / AC Setpoints** *(Hidden by default)* | Heating/Cooling Setpoints and `Operating State` (`Idle`, `Heating`, `Cooling`) around your Deadband. | Optional—enable **Show Direct Heater / AC Setpoints** in Settings if controlling a smart-plug heater/AC that lacks its own thermostat. |
 
 ---
 
@@ -58,6 +59,7 @@ When everyone leaves the house and you turn a normal virtual thermostat **Off**,
 * **Hysteresis / Deadband:** Buffer (`1.0°` default) before `Operating State` cycles on/off.
 * **Auto Mode - Switch to Cooling Above / Heating Below:** Temperatures (`78°` / `66°` defaults) where `Auto` mode automatically flips **Current Season**.
 * **Show Thermostat Mode on Room Tile:** `Off` (default) shows `Temp • House Status`; `On` shows `Temp • Thermostat Mode`.
+* **Show Direct Heater / AC Setpoints:** `Off` (default) hides the setpoints/operating state section; `On` reveals it for direct smart-plug control.
 * **Create Another Season Thermostat:** Toggle on to create an extra independent thermostat for another floor or zone.
 
 ---
