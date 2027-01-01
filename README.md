@@ -16,7 +16,7 @@ When everyone leaves the house and you turn a normal virtual thermostat **Off**,
 
 ## Quick Install
 
-1. Open the [SmartThings Channel Invite](https://callaway.smartthings.com/invite/WnlLK5ZN3B2K) and enroll your SmartThings Hub.
+1. Open the [SmartThings Channel Invite](https://bestow-regional.api.smartthings.com/invite/WnlLK5ZN3B2K) and enroll your SmartThings Hub.
 2. Click **Available Drivers** and install **Season Virtual Thermostat**.
 3. Open the SmartThings app, tap **+ (Add Device) → Scan nearby**, and your **Season Virtual Thermostat** will appear.
 
