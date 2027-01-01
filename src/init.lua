@@ -196,6 +196,13 @@ local function create_child(driver, index)
   })
 end
 
+local function sync_profile(device)
+  local prefs = device.preferences or {}
+  local target = (prefs.showDirectControl == true) and "season-thermostat-v28-direct" or "season-thermostat-v28"
+  device:set_field("active_profile", target, { persist = true })
+  device:try_update_metadata({ profile = target })
+end
+
 local function device_init(_, device)
   sync_profile(device)
   log.info("Initializing Season Virtual Thermostat: " .. tostring(device.label))
