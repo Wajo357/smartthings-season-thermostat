@@ -137,9 +137,15 @@ local function handle_set_regime(_, device, cmd)
 end
 
 local function handle_resume_season(_, device, _)
+  local cur_mode = device:get_field("mode") or "off"
   local prev = device:get_field("prev_mode")
   local regime = device:get_field("regime") or "None"
-  if prev == "auto" then
+  if cur_mode ~= "off" then
+    device:emit_event(capabilities.thermostatMode.thermostatMode(cur_mode))
+    device:emit_event(cap_regime.currentSeason(regime))
+    evaluate_hvac(device)
+    fire_pulse(device, "Synced (" .. cur_mode:sub(1, 1):upper() .. cur_mode:sub(2) .. ")")
+  elseif prev == "auto" then
     apply_mode(device, "auto", "Resumed Auto (" .. regime .. ")")
   elseif regime == "Heating" or prev == "heat" then
     apply_mode(device, "heat", "Resumed Heating")
@@ -183,7 +189,7 @@ local function create_child(driver, index)
     type = "LAN",
     device_network_id = string.format("season-thermostat-%d-%d", os.time(), index),
     label = index == 1 and "Season Virtual Thermostat" or ("Season Virtual Thermostat " .. index),
-    profile = "season-thermostat-v25",
+    profile = "season-thermostat-v26",
     manufacturer = "CustomEdge",
     model = "SeasonThermostatV1",
     vendor_provided_label = "Season Virtual Thermostat",
@@ -192,7 +198,7 @@ end
 
 local function device_init(_, device)
   log.info("Initializing Season Virtual Thermostat: " .. tostring(device.label))
-  device:try_update_metadata({ profile = "season-thermostat-v25" })
+  device:try_update_metadata({ profile = "season-thermostat-v26" })
   device:emit_event(capabilities.thermostatMode.supportedThermostatModes({ "off", "heat", "cool", "auto" }))
 
   local mode = device:get_field("mode") or "off"

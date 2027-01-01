@@ -1,4 +1,4 @@
-name: season-thermostat-v25
+name: season-thermostat-v26
 components:
   - id: main
     capabilities:
