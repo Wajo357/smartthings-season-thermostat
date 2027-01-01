@@ -23,7 +23,7 @@ end
 
 local function sync_profile(device)
   local prefs = device.preferences or {}
-  local target = (prefs.showDirectControl == true) and "season-thermostat-v33-direct" or "season-thermostat-v33"
+  local target = (prefs.showDirectControl == true) and "season-thermostat-v34-direct" or "season-thermostat-v34"
   if device:get_field("active_profile") ~= target then
     device:set_field("active_profile", target, { persist = true })
     device:try_update_metadata({ profile = target })
@@ -50,6 +50,12 @@ end
 local function set_action_status(device, status_text)
   device:set_field("action_status", status_text, { persist = true })
   device:emit_event(cap_action.status(status_text))
+  if status_text ~= "Ready" then
+    device.thread:call_with_delay(3, function()
+      device:set_field("action_status", "Ready", { persist = true })
+      device:emit_event(cap_action.status("Ready"))
+    end)
+  end
 end
 
 local function evaluate_hvac(device)
@@ -185,7 +191,7 @@ local function create_child(driver, index)
     type = "LAN",
     device_network_id = string.format("season-thermostat-%d-%d", os.time(), index),
     label = index == 1 and "Season Virtual Thermostat" or ("Season Virtual Thermostat " .. index),
-    profile = "season-thermostat-v33",
+    profile = "season-thermostat-v34",
     manufacturer = "CustomEdge",
     model = "SeasonThermostatV1",
     vendor_provided_label = "Season Virtual Thermostat",
