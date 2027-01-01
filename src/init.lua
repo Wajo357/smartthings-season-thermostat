@@ -87,7 +87,7 @@ local function evaluate_hvac(device)
 
   if next_op ~= op then
     device:set_field("op_state", next_op, { persist = true })
-    device:emit_event(capabilities.thermostatOperatingState.thermostatOperatingState(next_op))
+    device:emit_component_event(device.profile.components.directControl, capabilities.thermostatOperatingState.thermostatOperatingState(next_op))
   end
   update_dashboard(device)
   update_dashboard(device)
@@ -189,7 +189,7 @@ local function create_child(driver, index)
     type = "LAN",
     device_network_id = string.format("season-thermostat-%d-%d", os.time(), index),
     label = index == 1 and "Season Virtual Thermostat" or ("Season Virtual Thermostat " .. index),
-    profile = "season-thermostat-v26",
+    profile = "season-thermostat-v27",
     manufacturer = "CustomEdge",
     model = "SeasonThermostatV1",
     vendor_provided_label = "Season Virtual Thermostat",
@@ -198,7 +198,7 @@ end
 
 local function device_init(_, device)
   log.info("Initializing Season Virtual Thermostat: " .. tostring(device.label))
-  device:try_update_metadata({ profile = "season-thermostat-v26" })
+  device:try_update_metadata({ profile = "season-thermostat-v27" })
   device:emit_event(capabilities.thermostatMode.supportedThermostatModes({ "off", "heat", "cool", "auto" }))
 
   local mode = device:get_field("mode") or "off"
@@ -211,9 +211,9 @@ local function device_init(_, device)
 
   device:emit_event(capabilities.thermostatMode.thermostatMode(mode))
   device:emit_event(cap_regime.currentSeason(regime))
-  device:emit_event(capabilities.thermostatOperatingState.thermostatOperatingState(op))
-  device:emit_event(capabilities.thermostatHeatingSetpoint.heatingSetpoint({ value = heat_sp, unit = "F" }))
-  device:emit_event(capabilities.thermostatCoolingSetpoint.coolingSetpoint({ value = cool_sp, unit = "F" }))
+  device:emit_component_event(device.profile.components.directControl, capabilities.thermostatOperatingState.thermostatOperatingState(op))
+  device:emit_component_event(device.profile.components.directControl, capabilities.thermostatHeatingSetpoint.heatingSetpoint({ value = heat_sp, unit = "F" }))
+  device:emit_component_event(device.profile.components.directControl, capabilities.thermostatCoolingSetpoint.coolingSetpoint({ value = cool_sp, unit = "F" }))
   device:emit_event(capabilities.temperatureMeasurement.temperature({ value = temp, unit = "F" }))
   device:emit_event(cap_tempin.rawTemperature(raw))
   device:emit_event(cap_action.lastTrigger(device:get_field("last_trigger") or "Ready"))
