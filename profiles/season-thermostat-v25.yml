@@ -1,7 +1,11 @@
-name: season-thermostat
+name: season-thermostat-v25
 components:
   - id: main
     capabilities:
+      - id: yellowdrum27443.thermostatDashboard
+        version: 1
+      - id: yellowdrum27443.houseStatus
+        version: 1
       - id: thermostatMode
         version: 1
       - id: thermostatOperatingState
@@ -12,11 +16,7 @@ components:
         version: 1
       - id: temperatureMeasurement
         version: 1
-      - id: button
-        version: 1
-      - id: momentary
-        version: 1
-      - id: yellowdrum27443.seasonRegime
+      - id: yellowdrum27443.currentSeason
         version: 1
       - id: yellowdrum27443.seasonTrigger
         version: 1
@@ -45,7 +45,7 @@ preferences:
       default: 1.0
   - name: autoCoolThreshold
     title: Auto Mode - Switch to Cooling Above
-    description: In Auto mode, switch season memory to Cooling when temp exceeds this value
+    description: In Auto mode, switch current season to Cooling when temp exceeds this value
     required: false
     preferenceType: number
     definition:
@@ -54,13 +54,20 @@ preferences:
       default: 78.0
   - name: autoHeatThreshold
     title: Auto Mode - Switch to Heating Below
-    description: In Auto mode, switch season memory to Heating when temp drops below this value
+    description: In Auto mode, switch current season to Heating when temp drops below this value
     required: false
     preferenceType: number
     definition:
       minimum: 40.0
       maximum: 80.0
       default: 66.0
+  - name: useModeOnTile
+    title: Show Thermostat Mode on Room Tile
+    description: Off = show Temp + House Status (Heating/Cooling/Off); On = show Temp + Thermostat Mode (Auto/Heat/Cool/Off)
+    required: false
+    preferenceType: boolean
+    definition:
+      default: false
   - name: createAnother
     title: Create Another Season Thermostat
     description: Toggle on to spawn an additional virtual season thermostat device

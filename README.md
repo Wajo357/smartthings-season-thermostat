@@ -4,15 +4,17 @@ A 100% local SmartThings Edge Virtual Thermostat driver designed for homes using
 
 ## Why This Driver Exists
 
-Standard virtual thermostats forget whether your home was in **Heating** or **Cooling** mode once you turn them **Off** (for example, when everyone leaves the house). When you return home during mild shoulder weather, a basic thermostat cannot tell whether the house should resume heating or cooling—forcing users to maintain dozens of helper virtual switches and variables.
+Standard virtual thermostats forget whether your home was in **Heating** or **Cooling** mode—or whether you were in **Auto** mode—once you turn them **Off** (for example, when everyone leaves the house). In addition, SmartThings Routines cannot easily combine `(Mode == Cool) OR (Mode == Auto AND Season == Cooling)` into a single condition.
 
-**Season Virtual Thermostat** solves this inside a single local Edge device:
+**Season Virtual Thermostat** solves both inside a single local Edge device:
 
-* **Persistent Season Memory (`Heating` / `Cooling` / `None`):** Setting the thermostat to `Heat` or `Cool` locks in your active season. Turning the thermostat `Off` when everyone leaves halts active heating/cooling (`idle`) while **preserving your remembered season**.
-* **One-Command Season Resume + Routine Pulse:** When someone returns home, running **Resume Remembered Season** immediately restores `Heat` or `Cool` based on your remembered season and fires a `button.pushed` event so time-of-day room routines trigger cleanly.
+* **Combined Room Tile Display (`71°F • Heating` / `Cooling` / `Off`):** Displays both the current room temperature and **House Status** directly on the SmartThings Room tile (with a setting toggle to display **Thermostat Mode** instead).
+* **House Status (`Heating` / `Cooling` / `Off`):** Single-attribute effective HVAC status (`Heat` or `Auto + Heating` → `Heating`; `Cool` or `Auto + Cooling` → `Cooling`; `Off` → `Off`) so every schedule and arrival routine only needs one simple condition.
+* **Persistent Current Season & Previous Mode Memory:** Setting the thermostat to `Heat`, `Cool`, or `Auto` locks in your **Current Season** (`Heating` / `Cooling` / `None`) and remembers your active mode (`Auto`, `Heat`, or `Cool`). Turning the thermostat `Off` when everyone leaves halts active HVAC while preserving both.
+* **One-Command Season Resume (`Resume Previous Season`):** Available both inside the device screen and directly inside SmartThings Routines so arriving home restores `Auto`, `Heat`, or `Cool` along with your remembered **Current Season**.
 * **Two-Tier Auto Mode vs. Setpoints:**
-  * **Auto Cool Above (`78°F` default) & Auto Heat Below (`66°F` default):** Wider crossover boundaries that flip your **Season Memory** only when indoor temperatures swing past seasonal extremes.
-  * **Heating & Cooling Setpoints (`68°F` / `75°F` defaults) + Hysteresis Deadband (`1.0°F` default):** Tight comfort bands that cycle your physical heaters and air conditioners on and off without short-cycling.
+  * **Auto Cool Above (`78°F` default) & Auto Heat Below (`66°F` default):** Wider crossover boundaries that flip your **Current Season** only when indoor temperatures swing past seasonal extremes.
+  * **Heating & Cooling Setpoints (`68°F` / `75°F` defaults) + Hysteresis Deadband (`1.0°F` default):** Tight comfort bands that cycle smart-plug heaters or coolers via `Thermostat Operating State`.
 * **Built-In Temperature Calibration:** Apply a `-15°F` to `+15°F` temperature offset directly in Device Settings.
 * **Multi-Device Support:** Toggle **Create Another Season Thermostat** in Device Settings to spawn additional independent zone thermostats.
 
@@ -24,21 +26,21 @@ Standard virtual thermostats forget whether your home was in **Heating** or **Co
 
 ## Example SmartThings Routines
 
-1. **Feed Room Temperature:**
+1. **Feed Room Temperature (Rules API or Routine):**
    * **If:** `[Living Room Temp Sensor]` temperature changes
    * **Then:** `Season Virtual Thermostat` → **Set Current Room Temperature**
 2. **Everyone Leaves (`Location Mode = Away`):**
    * **If:** Location Mode changes to `Away`
-   * **Then:** `Season Virtual Thermostat` → **Thermostat Mode: Off** *(Season Memory stays preserved)*
+   * **Then:** `Season Virtual Thermostat` → **Thermostat Mode: Off** *(Remembers `Auto` / `Heat` / `Cool` and **Current Season**)*
 3. **Someone Arrives (`Location Mode = Home`):**
    * **If:** Location Mode changes to `Home`
-   * **Then:** `Season Virtual Thermostat` → **Resume Remembered Season**
-4. **Time-Window Room AC / Heater Trigger:**
-   * **If:** Time is `6:30 PM – 11:00 PM` AND `Season Memory` is `Cooling` AND `Button` is `Pushed`
-   * **Then:** Turn On Upstairs Air Conditioners
-5. **Drive Physical Heating / Cooling Devices:**
-   * **If:** `Thermostat Operating State` is `Heating` → Turn On Heaters *(and `Idle` → Turn Off Heaters)*
-   * **If:** `Thermostat Operating State` is `Cooling` → Turn On Air Conditioners *(and `Idle` → Turn Off Air Conditioners)*
+   * **Then:** `Season Virtual Thermostat` → **Season Action: Resume Previous Season**
+4. **Coordinate Per-Room ACs or Zone Thermostats:**
+   * **If:** `Location Mode` is `Home` AND **House Status** is `Cooling`
+   * **Then:** Turn On Room Air Conditioner *(works automatically for both `Cool` and `Auto + Cooling`)*
+5. **Auto-Mode Alerts:**
+   * **If:** `Thermostat Mode` is `Auto` AND **Current Season** changes to `Heating` *(or `Cooling`)*
+   * **Then:** Send notification to members
 
 ## Self-Hosting Installation
 
