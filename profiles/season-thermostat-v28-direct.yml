@@ -1,0 +1,90 @@
+name: season-thermostat-v28-direct
+components:
+  - id: main
+    label: House Controls
+    capabilities:
+      - id: yellowdrum27443.thermostatDashboard
+        version: 1
+      - id: yellowdrum27443.houseStatus
+        version: 1
+      - id: thermostatMode
+        version: 1
+      - id: temperatureMeasurement
+        version: 1
+      - id: yellowdrum27443.currentSeason
+        version: 1
+      - id: yellowdrum27443.seasonTrigger
+        version: 1
+      - id: yellowdrum27443.externalTemperatureInput
+        version: 1
+    categories:
+      - name: Thermostat
+  - id: directControl
+    label: Direct Heater / AC Setpoints
+    capabilities:
+      - id: thermostatOperatingState
+        version: 1
+      - id: thermostatHeatingSetpoint
+        version: 1
+      - id: thermostatCoolingSetpoint
+        version: 1
+    categories:
+      - name: Thermostat
+preferences:
+  - name: tempOffset
+    title: Temperature Offset (deg)
+    description: Calibration offset applied to incoming temperature readings
+    required: false
+    preferenceType: number
+    definition:
+      minimum: -15.0
+      maximum: 15.0
+      default: 0.0
+  - name: deadband
+    title: Hysteresis / Deadband (deg)
+    description: Swing above/below setpoint before turning heating or cooling on/off
+    required: false
+    preferenceType: number
+    definition:
+      minimum: 0.2
+      maximum: 5.0
+      default: 1.0
+  - name: autoCoolThreshold
+    title: Auto Mode - Switch to Cooling Above
+    description: In Auto mode, switch current season to Cooling when temp exceeds this value
+    required: false
+    preferenceType: number
+    definition:
+      minimum: 50.0
+      maximum: 95.0
+      default: 78.0
+  - name: autoHeatThreshold
+    title: Auto Mode - Switch to Heating Below
+    description: In Auto mode, switch current season to Heating when temp drops below this value
+    required: false
+    preferenceType: number
+    definition:
+      minimum: 40.0
+      maximum: 80.0
+      default: 66.0
+  - name: useModeOnTile
+    title: Show Thermostat Mode on Room Tile
+    description: Off = show Temp + House Status (Heating/Cooling/Off); On = show Temp + Thermostat Mode (Auto/Heat/Cool/Off)
+    required: false
+    preferenceType: boolean
+    definition:
+      default: false
+  - name: showDirectControl
+    title: Show Direct Heater / AC Setpoints
+    description: Show Heating/Cooling Setpoints and Operating State section on device screen
+    required: false
+    preferenceType: boolean
+    definition:
+      default: false
+  - name: createAnother
+    title: Create Another Season Thermostat
+    description: Toggle on to spawn an additional virtual season thermostat device
+    required: false
+    preferenceType: boolean
+    definition:
+      default: false

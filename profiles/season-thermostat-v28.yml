@@ -1,4 +1,4 @@
-name: season-thermostat-v27
+name: season-thermostat-v28
 components:
   - id: main
     label: House Controls
@@ -16,17 +16,6 @@ components:
       - id: yellowdrum27443.seasonTrigger
         version: 1
       - id: yellowdrum27443.externalTemperatureInput
-        version: 1
-    categories:
-      - name: Thermostat
-  - id: directControl
-    label: Direct Heater / AC Setpoints
-    capabilities:
-      - id: thermostatOperatingState
-        version: 1
-      - id: thermostatHeatingSetpoint
-        version: 1
-      - id: thermostatCoolingSetpoint
         version: 1
     categories:
       - name: Thermostat
@@ -70,6 +59,13 @@ preferences:
   - name: useModeOnTile
     title: Show Thermostat Mode on Room Tile
     description: Off = show Temp + House Status (Heating/Cooling/Off); On = show Temp + Thermostat Mode (Auto/Heat/Cool/Off)
+    required: false
+    preferenceType: boolean
+    definition:
+      default: false
+  - name: showDirectControl
+    title: Show Direct Heater / AC Setpoints
+    description: Show Heating/Cooling Setpoints and Operating State section on device screen
     required: false
     preferenceType: boolean
     definition:
