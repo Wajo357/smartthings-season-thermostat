@@ -1,50 +1,68 @@
 # SmartThings Season Virtual Thermostat (Edge Driver)
 
-A 100% local SmartThings Edge Virtual Thermostat driver designed for homes using SmartThings Routines to coordinate space heaters, window/mini-split air conditioners, or multi-zone HVAC systems across changing seasons and occupancy modes.
+A 100% local SmartThings Edge Virtual Thermostat that **remembers your season and mode when turned Off**—so your SmartThings Routines always know whether to resume **Heating**, **Cooling**, or **Auto** when you come home.
 
-## Why This Driver Exists
+## What Problem Does This Solve?
 
-Standard virtual thermostats forget whether your home was in **Heating** or **Cooling** mode—or whether you were in **Auto** mode—once you turn them **Off** (for example, when everyone leaves the house). In addition, SmartThings Routines cannot easily combine `(Mode == Cool) OR (Mode == Auto AND Season == Cooling)` into a single condition.
+When everyone leaves the house and you turn a normal virtual thermostat **Off**, it forgets whether your home was in **Heating**, **Cooling**, or **Auto** mode. When you return home during mild spring or fall weather, your routines don't know whether to turn on the heat or the AC.
 
-**Season Virtual Thermostat** solves both inside a single local Edge device:
+**Season Virtual Thermostat** fixes this in one device:
+* **Remembers your season & mode while `Off`:** Turning it `Off` stops heating/cooling while saving your previous mode (`Auto`, `Heat`, or `Cool`) and **Current Season** (`Heating` or `Cooling`).
+* **One-tap / one-routine resume:** Running **Resume Previous Season** when you arrive home restores your exact previous mode and season.
+* **Simple Routine trigger (`House Status`):** Combines `Heat` / `Cool` and `Auto + Current Season` into a single status (`Heating`, `Cooling`, or `Off`) so your AC and heater routines only ever need **one condition**.
+* **Room Tile Summary:** Shows both the current room temperature and **House Status** right on the SmartThings Room tile (e.g., `71°F • Heating`).
 
-* **Combined Room Tile Display (`71°F • Heating` / `Cooling` / `Off`):** Displays both the current room temperature and **House Status** directly on the SmartThings Room tile (with a setting toggle to display **Thermostat Mode** instead).
-* **House Status (`Heating` / `Cooling` / `Off`):** Single-attribute effective HVAC status (`Heat` or `Auto + Heating` → `Heating`; `Cool` or `Auto + Cooling` → `Cooling`; `Off` → `Off`) so every schedule and arrival routine only needs one simple condition.
-* **Persistent Current Season & Previous Mode Memory:** Setting the thermostat to `Heat`, `Cool`, or `Auto` locks in your **Current Season** (`Heating` / `Cooling` / `None`) and remembers your active mode (`Auto`, `Heat`, or `Cool`). Turning the thermostat `Off` when everyone leaves halts active HVAC while preserving both.
-* **One-Command Season Resume (`Resume Previous Season`):** Available both inside the device screen and directly inside SmartThings Routines so arriving home restores `Auto`, `Heat`, or `Cool` along with your remembered **Current Season**.
-* **Two-Tier Auto Mode vs. Setpoints:**
-  * **Auto Cool Above (`78°F` default) & Auto Heat Below (`66°F` default):** Wider crossover boundaries that flip your **Current Season** only when indoor temperatures swing past seasonal extremes.
-  * **Heating & Cooling Setpoints (`68°F` / `75°F` defaults) + Hysteresis Deadband (`1.0°F` default):** Tight comfort bands that cycle smart-plug heaters or coolers via `Thermostat Operating State`.
-* **Built-In Temperature Calibration:** Apply a `-15°F` to `+15°F` temperature offset directly in Device Settings.
-* **Multi-Device Support:** Toggle **Create Another Season Thermostat** in Device Settings to spawn additional independent zone thermostats.
+---
 
-## Quick Install (Shared Channel)
+## Quick Install
 
-1. Open the [SmartThings Channel Invite](https://smartthings.com/invite/WnlLK5ZN3B2K) and enroll your SmartThings Hub.
-2. Install **Season Virtual Thermostat** from the available drivers list.
-3. In the SmartThings mobile app, tap **+ (Add Device) → Scan nearby** to create your first **Season Virtual Thermostat**.
+1. Open the [SmartThings Channel Invite](https://https://smartthings.com/invite/WnlLK5ZN3B2K) and enroll your SmartThings Hub.
+2. Click **Available Drivers** and install **Season Virtual Thermostat**.
+3. Open the SmartThings app, tap **+ (Add Device) → Scan nearby**, and your **Season Virtual Thermostat** will appear.
 
-## Example SmartThings Routines
+---
 
-1. **Feed Room Temperature (Rules API or Routine):**
-   * **If:** `[Living Room Temp Sensor]` temperature changes
+## What Each Control Means (Plain-English Guide)
+
+| Control on Device | What It Does | When You Use It |
+| :--- | :--- | :--- |
+| **Thermostat Mode** (`Off`, `Heat`, `Cool`, `Auto`) | Turns the virtual thermostat on/off or picks your mode. | Set to `Off` in your **Away** routine, or change manually anytime. |
+| **House Status** (`Heating`, `Cooling`, `Off`) | **The main status for your Routines.** Automatically shows `Heating` (if Mode is `Heat` or `Auto + Heating`), `Cooling` (if Mode is `Cool` or `Auto + Cooling`), or `Off`. | Use **`If House Status is Cooling`** (or `Heating` / `Off`) in your AC and heater routines. |
+| **Current Season** (`Heating`, `Cooling`, `None`) | Behind-the-scenes memory of what season it is, even while Thermostat Mode is `Off`. | Set automatically when you pick `Heat` or `Cool`, or by `Auto` mode thresholds. |
+| **Quick Season Action** (`Resume Previous Season`) | Restores your previous mode (`Auto`, `Heat`, or `Cool`) and season after being `Off`. | Run **`Resume Previous Season`** in your **Home Arrival** routine. |
+| **Thermostat Operating State** (`Idle`, `Heating`, `Cooling`) | Cycles on/off around your Heating/Cooling Setpoints + Deadband. | Optional—only needed if controlling a smart-plug heater/AC that lacks its own thermostat. |
+
+---
+
+## Recommended Routines Setup
+
+1. **Sync Room Temperature (Required):**
+   * **If:** `[Your Room Temp Sensor]` temperature changes
    * **Then:** `Season Virtual Thermostat` → **Set Current Room Temperature**
-2. **Everyone Leaves (`Location Mode = Away`):**
+2. **Everyone Leaves (`Away`):**
    * **If:** Location Mode changes to `Away`
-   * **Then:** `Season Virtual Thermostat` → **Thermostat Mode: Off** *(Remembers `Auto` / `Heat` / `Cool` and **Current Season**)*
-3. **Someone Arrives (`Location Mode = Home`):**
+   * **Then:** `Season Virtual Thermostat` → **Thermostat Mode: Off**
+3. **Someone Arrives (`Home`):**
    * **If:** Location Mode changes to `Home`
    * **Then:** `Season Virtual Thermostat` → **Season Action: Resume Previous Season**
-4. **Coordinate Per-Room ACs or Zone Thermostats:**
-   * **If:** `Location Mode` is `Home` AND **House Status** is `Cooling`
-   * **Then:** Turn On Room Air Conditioner *(works automatically for both `Cool` and `Auto + Cooling`)*
-5. **Auto-Mode Alerts:**
-   * **If:** `Thermostat Mode` is `Auto` AND **Current Season** changes to `Heating` *(or `Cooling`)*
-   * **Then:** Send notification to members
+4. **Control Your Heaters & Air Conditioners:**
+   * **If:** `Location Mode` is `Home` AND **House Status** is `Cooling` → Turn on your Air Conditioners
+   * **If:** `Location Mode` is `Home` AND **House Status** is `Heating` → Turn on your Heaters / Thermostats
+   * **If:** **House Status** is `Off` → Turn off your Air Conditioners / set Thermostats to `Eco`
 
-## Self-Hosting Installation
+---
 
-If you want to customize or deploy this driver under your own SmartThings namespace:
+## Settings Overview
+
+* **Temperature Offset:** Adjust incoming sensor readings (`-15°` to `+15°`).
+* **Hysteresis / Deadband:** Buffer (`1.0°` default) before `Operating State` cycles on/off.
+* **Auto Mode - Switch to Cooling Above / Heating Below:** Temperatures (`78°` / `66°` defaults) where `Auto` mode automatically flips **Current Season**.
+* **Show Thermostat Mode on Room Tile:** `Off` (default) shows `Temp • House Status`; `On` shows `Temp • Thermostat Mode`.
+* **Create Another Season Thermostat:** Toggle on to create an extra independent thermostat for another floor or zone.
+
+---
+
+## Self-Hosting (Optional)
 
 ```bash
 git clone https://github.com/Wajo357/smartthings-season-thermostat.git
