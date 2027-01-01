@@ -144,15 +144,15 @@ local function handle_resume_season(_, device, _)
     device:emit_event(capabilities.thermostatMode.thermostatMode(cur_mode))
     device:emit_event(cap_regime.currentSeason(regime))
     evaluate_hvac(device)
-    fire_pulse(device, "Synced (" .. cur_mode:sub(1, 1):upper() .. cur_mode:sub(2) .. ")")
+    fire_pulse(device, "Synced")
   elseif prev == "auto" then
-    apply_mode(device, "auto", "Resumed Auto (" .. regime .. ")")
+    apply_mode(device, "auto", "Resumed")
   elseif regime == "Heating" or prev == "heat" then
-    apply_mode(device, "heat", "Resumed Heating")
+    apply_mode(device, "heat", "Resumed")
   elseif regime == "Cooling" or prev == "cool" then
-    apply_mode(device, "cool", "Resumed Cooling")
+    apply_mode(device, "cool", "Resumed")
   else
-    fire_pulse(device, "Resume Skipped (No Season)")
+    fire_pulse(device, "Ready")
   end
 end
 
@@ -198,7 +198,7 @@ end
 
 local function sync_profile(device)
   local prefs = device.preferences or {}
-  local target = (prefs.showDirectControl == true) and "season-thermostat-v30-direct" or "season-thermostat-v30"
+  local target = (prefs.showDirectControl == true) and "season-thermostat-v31-direct" or "season-thermostat-v31"
   device:set_field("active_profile", target, { persist = true })
   device:try_update_metadata({ profile = target })
 end
