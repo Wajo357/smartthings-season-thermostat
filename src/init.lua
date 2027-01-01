@@ -14,6 +14,22 @@ local cap_tempin = capabilities[TEMPIN_ID]
 local cap_dash = capabilities[DASH_ID]
 local cap_active = capabilities[ACTIVE_ID]
 
+local function emit_direct(device, event)
+  local comp = device.profile and device.profile.components and device.profile.components.directControl
+  if comp then
+    device:emit_component_event(comp, event)
+  end
+end
+
+local function sync_profile(device)
+  local prefs = device.preferences or {}
+  local target = (prefs.showDirectControl == true) and "season-thermostat-v33-direct" or "season-thermostat-v33"
+  if device:get_field("active_profile") ~= target then
+    device:set_field("active_profile", target, { persist = true })
+    device:try_update_metadata({ profile = target })
+  end
+end
+
 local function update_dashboard(device)
   local temp = device:get_field("temp") or 70.0
   local mode = device:get_field("mode") or "off"
@@ -31,10 +47,9 @@ local function update_dashboard(device)
   device:emit_event(cap_dash.summary(string.format("%.0f°F • %s", temp, status)))
 end
 
-local function fire_pulse(device, reason)
-  local msg = reason .. " @ " .. os.date("%b %d, %I:%M %p")
-  device:set_field("last_trigger", msg, { persist = true })
-  device:emit_event(cap_action.lastTrigger(msg))
+local function set_action_status(device, status_text)
+  device:set_field("action_status", status_text, { persist = true })
+  device:emit_event(cap_action.status(status_text))
 end
 
 local function evaluate_hvac(device)
@@ -55,12 +70,10 @@ local function evaluate_hvac(device)
       regime = "Cooling"
       device:set_field("regime", regime, { persist = true })
       device:emit_event(cap_regime.currentSeason("Cooling"))
-      fire_pulse(device, "Auto Switched to Cooling")
     elseif temp <= auto_heat and regime ~= "Heating" then
       regime = "Heating"
       device:set_field("regime", regime, { persist = true })
       device:emit_event(cap_regime.currentSeason("Heating"))
-      fire_pulse(device, "Auto Switched to Heating")
     end
   end
 
@@ -87,13 +100,12 @@ local function evaluate_hvac(device)
 
   if next_op ~= op then
     device:set_field("op_state", next_op, { persist = true })
-    device:emit_component_event(device.profile.components.directControl, capabilities.thermostatOperatingState.thermostatOperatingState(next_op))
+    emit_direct(device, capabilities.thermostatOperatingState.thermostatOperatingState(next_op))
   end
-  update_dashboard(device)
   update_dashboard(device)
 end
 
-local function apply_mode(device, mode, pulse_reason)
+local function apply_mode(device, mode, status_label)
   device:set_field("mode", mode, { persist = true })
   device:emit_event(capabilities.thermostatMode.thermostatMode(mode))
 
@@ -109,13 +121,13 @@ local function apply_mode(device, mode, pulse_reason)
     device:emit_event(cap_regime.currentSeason("Cooling"))
   end
 
-  if pulse_reason then
-    fire_pulse(device, pulse_reason)
+  if status_label then
+    set_action_status(device, status_label)
   end
   evaluate_hvac(device)
 end
 
-local function handle_set_regime(_, device, cmd)
+local function handle_set_regime(driver, device, cmd)
   local val = (cmd.args and cmd.args.value) or cmd.command
   if val == "setHeating" then val = "Heating" end
   if val == "setCooling" then val = "Cooling" end
@@ -127,24 +139,24 @@ local function handle_set_regime(_, device, cmd)
   local cur_mode = device:get_field("mode") or "off"
   if val == "Heating" then
     local target = (cur_mode == "auto") and "auto" or "heat"
-    apply_mode(device, target, "Season Set to Heating")
+    apply_mode(device, target, "Ready")
   elseif val == "Cooling" then
     local target = (cur_mode == "auto") and "auto" or "cool"
-    apply_mode(device, target, "Season Set to Cooling")
+    apply_mode(device, target, "Ready")
   else
-    apply_mode(device, "off", "Season Cleared")
+    apply_mode(device, "off", "Ready")
   end
 end
 
-local function handle_resume_season(_, device, _)
+local function handle_resume_season(driver, device, cmd)
   local cur_mode = device:get_field("mode") or "off"
   local prev = device:get_field("prev_mode")
   local regime = device:get_field("regime") or "None"
   if cur_mode ~= "off" then
     device:emit_event(capabilities.thermostatMode.thermostatMode(cur_mode))
     device:emit_event(cap_regime.currentSeason(regime))
+    set_action_status(device, "Synced")
     evaluate_hvac(device)
-    fire_pulse(device, "Synced")
   elseif prev == "auto" then
     apply_mode(device, "auto", "Resumed")
   elseif regime == "Heating" or prev == "heat" then
@@ -152,24 +164,11 @@ local function handle_resume_season(_, device, _)
   elseif regime == "Cooling" or prev == "cool" then
     apply_mode(device, "cool", "Resumed")
   else
-    fire_pulse(device, "Ready")
+    set_action_status(device, "Ready")
   end
 end
 
-local function handle_pulse(_, device, _)
-  fire_pulse(device, "Re-Triggered Routines")
-end
-
-local function handle_trigger_action(_, device, cmd)
-  local act = cmd.args and cmd.args.action
-  if act == "Resume" then
-    handle_resume_season(nil, device, cmd)
-  elseif act == "Pulse" then
-    handle_pulse(nil, device, cmd)
-  end
-end
-
-local function handle_set_temp(_, device, cmd)
+local function handle_set_temp(driver, device, cmd)
   local raw = tonumber(cmd.args.temperature)
   if not raw then return end
   local offset = tonumber((device.preferences or {}).tempOffset) or 0.0
@@ -177,9 +176,6 @@ local function handle_set_temp(_, device, cmd)
   device:set_field("raw_temp", raw, { persist = true })
   device:set_field("temp", adj, { persist = true })
   device:emit_event(cap_tempin.rawTemperature(raw))
-  device:emit_event(cap_action.lastTrigger(device:get_field("last_trigger") or "Ready"))
-  update_dashboard(device)
-  update_dashboard(device)
   device:emit_event(capabilities.temperatureMeasurement.temperature({ value = adj, unit = "F" }))
   evaluate_hvac(device)
 end
@@ -189,25 +185,16 @@ local function create_child(driver, index)
     type = "LAN",
     device_network_id = string.format("season-thermostat-%d-%d", os.time(), index),
     label = index == 1 and "Season Virtual Thermostat" or ("Season Virtual Thermostat " .. index),
-    profile = "season-thermostat-v27",
+    profile = "season-thermostat-v33",
     manufacturer = "CustomEdge",
     model = "SeasonThermostatV1",
     vendor_provided_label = "Season Virtual Thermostat",
   })
 end
 
-local function sync_profile(device)
-  local prefs = device.preferences or {}
-  local target = (prefs.showDirectControl == true) and "season-thermostat-v32-direct" or "season-thermostat-v32"
-  device:set_field("active_profile", target, { persist = true })
-  device:try_update_metadata({ profile = target })
-end
-
-local function device_init(_, device)
-  sync_profile(device)
-  device:emit_event(cap_action.status(device:get_field("last_trigger") or "Ready"))
+local function device_init(driver, device)
   log.info("Initializing Season Virtual Thermostat: " .. tostring(device.label))
-  device:try_update_metadata({ profile = "season-thermostat-v27" })
+  sync_profile(device)
   device:emit_event(capabilities.thermostatMode.supportedThermostatModes({ "off", "heat", "cool", "auto" }))
 
   local mode = device:get_field("mode") or "off"
@@ -217,20 +204,21 @@ local function device_init(_, device)
   local cool_sp = device:get_field("cool_sp") or 75.0
   local temp = device:get_field("temp") or 70.0
   local raw = device:get_field("raw_temp") or temp
+  local act_status = device:get_field("action_status") or "Ready"
 
   device:emit_event(capabilities.thermostatMode.thermostatMode(mode))
   device:emit_event(cap_regime.currentSeason(regime))
-  device:emit_component_event(device.profile.components.directControl, capabilities.thermostatOperatingState.thermostatOperatingState(op))
-  device:emit_component_event(device.profile.components.directControl, capabilities.thermostatHeatingSetpoint.heatingSetpoint({ value = heat_sp, unit = "F" }))
-  device:emit_component_event(device.profile.components.directControl, capabilities.thermostatCoolingSetpoint.coolingSetpoint({ value = cool_sp, unit = "F" }))
+  emit_direct(device, capabilities.thermostatOperatingState.thermostatOperatingState(op))
+  emit_direct(device, capabilities.thermostatHeatingSetpoint.heatingSetpoint({ value = heat_sp, unit = "F" }))
+  emit_direct(device, capabilities.thermostatCoolingSetpoint.coolingSetpoint({ value = cool_sp, unit = "F" }))
   device:emit_event(capabilities.temperatureMeasurement.temperature({ value = temp, unit = "F" }))
   device:emit_event(cap_tempin.rawTemperature(raw))
-  device:emit_event(cap_action.lastTrigger(device:get_field("last_trigger") or "Ready"))
-  update_dashboard(device)
-  update_dashboard(device)
+  set_action_status(device, act_status)
+  evaluate_hvac(device)
 end
 
-local function info_changed(driver, device, _, args)
+local function info_changed(driver, device, event, args)
+  sync_profile(device)
   local raw = device:get_field("raw_temp")
   if raw then
     local offset = tonumber((device.preferences or {}).tempOffset) or 0.0
@@ -246,7 +234,7 @@ local function info_changed(driver, device, _, args)
 end
 
 local season_driver = Driver("season-virtual-thermostat", {
-  discovery = function(driver, _, _)
+  discovery = function(driver, opts, cons)
     if #driver:get_devices() == 0 then
       create_child(driver, 1)
     end
@@ -257,25 +245,25 @@ local season_driver = Driver("season-virtual-thermostat", {
   },
   capability_handlers = {
     [capabilities.thermostatMode.ID] = {
-      [capabilities.thermostatMode.commands.setThermostatMode.NAME] = function(_, dev, cmd)
-        apply_mode(dev, cmd.args.mode, "Mode->" .. cmd.args.mode)
+      [capabilities.thermostatMode.commands.setThermostatMode.NAME] = function(driver, dev, cmd)
+        apply_mode(dev, cmd.args.mode, "Ready")
       end,
-      [capabilities.thermostatMode.commands.off.NAME] = function(_, dev) apply_mode(dev, "off", "Mode->off") end,
-      [capabilities.thermostatMode.commands.heat.NAME] = function(_, dev) apply_mode(dev, "heat", "Mode->heat") end,
-      [capabilities.thermostatMode.commands.cool.NAME] = function(_, dev) apply_mode(dev, "cool", "Mode->cool") end,
-      [capabilities.thermostatMode.commands.auto.NAME] = function(_, dev) apply_mode(dev, "auto", "Mode->auto") end,
+      [capabilities.thermostatMode.commands.off.NAME] = function(driver, dev) apply_mode(dev, "off", "Ready") end,
+      [capabilities.thermostatMode.commands.heat.NAME] = function(driver, dev) apply_mode(dev, "heat", "Ready") end,
+      [capabilities.thermostatMode.commands.cool.NAME] = function(driver, dev) apply_mode(dev, "cool", "Ready") end,
+      [capabilities.thermostatMode.commands.auto.NAME] = function(driver, dev) apply_mode(dev, "auto", "Ready") end,
     },
     [capabilities.thermostatHeatingSetpoint.ID] = {
-      [capabilities.thermostatHeatingSetpoint.commands.setHeatingSetpoint.NAME] = function(_, dev, cmd)
+      [capabilities.thermostatHeatingSetpoint.commands.setHeatingSetpoint.NAME] = function(driver, dev, cmd)
         dev:set_field("heat_sp", cmd.args.setpoint, { persist = true })
-        dev:emit_event(capabilities.thermostatHeatingSetpoint.heatingSetpoint({ value = cmd.args.setpoint, unit = "F" }))
+        emit_direct(dev, capabilities.thermostatHeatingSetpoint.heatingSetpoint({ value = cmd.args.setpoint, unit = "F" }))
         evaluate_hvac(dev)
       end,
     },
     [capabilities.thermostatCoolingSetpoint.ID] = {
-      [capabilities.thermostatCoolingSetpoint.commands.setCoolingSetpoint.NAME] = function(_, dev, cmd)
+      [capabilities.thermostatCoolingSetpoint.commands.setCoolingSetpoint.NAME] = function(driver, dev, cmd)
         dev:set_field("cool_sp", cmd.args.setpoint, { persist = true })
-        dev:emit_event(capabilities.thermostatCoolingSetpoint.coolingSetpoint({ value = cmd.args.setpoint, unit = "F" }))
+        emit_direct(dev, capabilities.thermostatCoolingSetpoint.coolingSetpoint({ value = cmd.args.setpoint, unit = "F" }))
         evaluate_hvac(dev)
       end,
     },
@@ -286,10 +274,8 @@ local season_driver = Driver("season-virtual-thermostat", {
       clearSeason = handle_set_regime,
     },
     [ACTION_ID] = {
-      triggerAction = handle_trigger_action,
       resumeSeason = handle_resume_season,
       setSeasonAction = handle_resume_season,
-      pulseTrigger = handle_pulse,
     },
     [TEMPIN_ID] = {
       setTemperature = handle_set_temp,

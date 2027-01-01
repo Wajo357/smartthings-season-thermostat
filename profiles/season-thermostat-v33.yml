@@ -1,4 +1,4 @@
-name: season-thermostat-v32
+name: season-thermostat-v33
 components:
   - id: main
     label: House Controls
