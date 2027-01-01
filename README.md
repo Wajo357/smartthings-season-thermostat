@@ -20,7 +20,7 @@ Standard virtual thermostats forget whether your home was in **Heating** or **Co
 
 ## Quick Install (Shared Channel)
 
-1. Open the [SmartThings Channel Invite](https://https://smartthings.com/invite/WnlLK5ZN3B2K) and enroll your SmartThings Hub.
+1. Open the [SmartThings Channel Invite](https://smartthings.com/invite/WnlLK5ZN3B2K) and enroll your SmartThings Hub.
 2. Install **Season Virtual Thermostat** from the available drivers list.
 3. In the SmartThings mobile app, tap **+ (Add Device) → Scan nearby** to create your first **Season Virtual Thermostat**.
 
