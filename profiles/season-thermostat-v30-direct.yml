@@ -1,4 +1,4 @@
-name: season-thermostat-v29
+name: season-thermostat-v30-direct
 components:
   - id: main
     label: House Controls
@@ -13,7 +13,7 @@ components:
         version: 1
       - id: yellowdrum27443.currentSeason
         version: 1
-      - id: yellowdrum27443.seasonTrigger
+      - id: yellowdrum27443.seasonAction
         version: 1
       - id: yellowdrum27443.externalTemperatureInput
         version: 1
@@ -88,29 +88,3 @@ preferences:
     preferenceType: boolean
     definition:
       default: false
-deviceConfig:
-  dashboard:
-    states:
-      - component: main
-        capability: yellowdrum27443.thermostatDashboard
-        version: 1
-    actions: []
-  detailView:
-    - component: main
-      capability: yellowdrum27443.houseStatus
-      version: 1
-    - component: main
-      capability: thermostatMode
-      version: 1
-    - component: main
-      capability: temperatureMeasurement
-      version: 1
-    - component: main
-      capability: yellowdrum27443.currentSeason
-      version: 1
-    - component: main
-      capability: yellowdrum27443.seasonTrigger
-      version: 1
-    - component: main
-      capability: yellowdrum27443.externalTemperatureInput
-      version: 1

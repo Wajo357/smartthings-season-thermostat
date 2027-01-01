@@ -1,4 +1,4 @@
-name: season-thermostat-v29-direct
+name: season-thermostat-v30
 components:
   - id: main
     label: House Controls
@@ -13,20 +13,9 @@ components:
         version: 1
       - id: yellowdrum27443.currentSeason
         version: 1
-      - id: yellowdrum27443.seasonTrigger
+      - id: yellowdrum27443.seasonAction
         version: 1
       - id: yellowdrum27443.externalTemperatureInput
-        version: 1
-    categories:
-      - name: Thermostat
-  - id: directControl
-    label: Direct Heater / AC Setpoints
-    capabilities:
-      - id: thermostatOperatingState
-        version: 1
-      - id: thermostatHeatingSetpoint
-        version: 1
-      - id: thermostatCoolingSetpoint
         version: 1
     categories:
       - name: Thermostat

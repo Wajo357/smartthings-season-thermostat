@@ -3,7 +3,7 @@ local Driver = require "st.driver"
 local log = require "log"
 
 local REGIME_ID = "yellowdrum27443.currentSeason"
-local ACTION_ID = "yellowdrum27443.seasonTrigger"
+local ACTION_ID = "yellowdrum27443.seasonAction"
 local TEMPIN_ID = "yellowdrum27443.externalTemperatureInput"
 local DASH_ID = "yellowdrum27443.thermostatDashboard"
 local ACTIVE_ID = "yellowdrum27443.houseStatus"
@@ -198,13 +198,14 @@ end
 
 local function sync_profile(device)
   local prefs = device.preferences or {}
-  local target = (prefs.showDirectControl == true) and "season-thermostat-v29-direct" or "season-thermostat-v29"
+  local target = (prefs.showDirectControl == true) and "season-thermostat-v30-direct" or "season-thermostat-v30"
   device:set_field("active_profile", target, { persist = true })
   device:try_update_metadata({ profile = target })
 end
 
 local function device_init(_, device)
   sync_profile(device)
+  device:emit_event(cap_action.status(device:get_field("last_trigger") or "Ready"))
   log.info("Initializing Season Virtual Thermostat: " .. tostring(device.label))
   device:try_update_metadata({ profile = "season-thermostat-v27" })
   device:emit_event(capabilities.thermostatMode.supportedThermostatModes({ "off", "heat", "cool", "auto" }))
@@ -287,6 +288,7 @@ local season_driver = Driver("season-virtual-thermostat", {
     [ACTION_ID] = {
       triggerAction = handle_trigger_action,
       resumeSeason = handle_resume_season,
+      setSeasonAction = handle_resume_season,
       pulseTrigger = handle_pulse,
     },
     [TEMPIN_ID] = {
