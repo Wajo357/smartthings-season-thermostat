@@ -198,7 +198,7 @@ end
 
 local function sync_profile(device)
   local prefs = device.preferences or {}
-  local target = (prefs.showDirectControl == true) and "season-thermostat-v28-direct" or "season-thermostat-v28"
+  local target = (prefs.showDirectControl == true) and "season-thermostat-v29-direct" or "season-thermostat-v29"
   device:set_field("active_profile", target, { persist = true })
   device:try_update_metadata({ profile = target })
 end
